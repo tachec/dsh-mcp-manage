@@ -49,18 +49,18 @@ Discovery paths are adapted per platform (Windows, macOS, Linux); missing applic
 1. Open **Plugins** in the left sidebar.
 2. Choose **Add plugin**.
 3. Use one of:
+   - npm package: `@tachec/dsh-mcp-manage` (recommended)
    - GitHub: `github:tachec/dsh-mcp-manage`
    - a local checkout: absolute directory path
-   - your own scoped npm package name once published (for example `@tachec/dsh-mcp-manage`)
 4. Install, enable the bundle, then reopen Settings.
-
-> **Note:** the npm name `dsh-mcp-manage` is reserved by someone else and is **not this project**. This project is installed from GitHub or a local directory; if you publish it later, use your own scope and update this page.
 
 ### CLI
 
 ```powershell
-dsh plugin --profile web add github:tachec/dsh-mcp-manage
+dsh plugin --profile web add @tachec/dsh-mcp-manage
 ```
+
+From source instead: `dsh plugin --profile web add github:tachec/dsh-mcp-manage`.
 
 > The Desktop app owns the `desktop` profile and refuses CLI changes; install it from the sidebar **Plugins** page there.
 

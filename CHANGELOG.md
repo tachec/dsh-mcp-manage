@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.1 — 2026-11-29
+
+### Fixed
+
+- The bundle row now names the scoped package `@tachec/dsh-mcp-manage`. Installing
+  from npm puts the package under `node_modules/@tachec/`, where the previous
+  unscoped row name could not be resolved, so the bundle failed to load.
+- README install paths now point at the published npm package instead of claiming
+  the unscoped name was reserved.
+
 ## 1.2.0 — 2026-11-21
 
 ### Changed
