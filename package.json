@@ -1,12 +1,12 @@
 {
-  "name": "dsh-mcp-manage",
+  "name": "@tachec/dsh-mcp-manage",
   "version": "1.2.0",
   "description": "Manage every MCP server in DeepSeek Harness from Settings: add, edit, delete, enable, disable, probe, restart, form or JSON entry, static rows, import from other MCP tools, and an optional sidebar shortcut.",
   "license": "MIT",
   "author": "tachec",
   "repository": {
     "type": "git",
-    "url": "https://github.com/tachec/dsh-mcp-manage.git"
+    "url": "git+https://github.com/tachec/dsh-mcp-manage.git"
   },
   "homepage": "https://github.com/tachec/dsh-mcp-manage#readme",
   "bugs": {
