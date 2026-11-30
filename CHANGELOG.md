@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.3 — 2026-11-30
+
+### Fixed
+
+- `exports` now publishes `./package.json`, so a resolver without Loader
+  internals can locate the manifest with `resolve('<package>/package.json')`
+  instead of failing with `ERR_PACKAGE_PATH_NOT_EXPORTED`.
+- Added `.gitattributes` (`* text=auto eol=lf`) so the published tarball, the
+  repository, and a fresh checkout all carry the same line endings.
+
 ## 1.2.2 — 2026-11-30
 
 ### Fixed
