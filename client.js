@@ -17,7 +17,7 @@
  */
 
 window.__ModuleLoader__.load({
-  id: 'dsh-mcp-manage',
+  id: '@tachec/dsh-mcp-manage',
   factory: (require) => {
     const module = { exports: {} }
     const exports = module.exports

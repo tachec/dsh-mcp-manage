@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.2.2 — 2026-11-30
+
+### Fixed
+
+- The client bundle now registers under the manifest package name
+  `@tachec/dsh-mcp-manage` instead of the unscoped `dsh-mcp-manage`. The browser
+  module system matches a factory to its boot-graph row by resolved package
+  name, so the 1.2.1 bundle loaded but left the row unregistered and the page
+  reported `loaded without registering "@tachec/dsh-mcp-manage" via
+  __ModuleLoader__.load`.
+- The client render smoke test now compares the registration id with the
+  package name from `package.json` instead of a hard-coded alias, so the same
+  rename cannot pass CI again.
+
 ## 1.2.1 — 2026-11-29
 
 ### Fixed
