@@ -36,7 +36,7 @@
 
 | 项目 | 要求 |
 | --- | --- |
-| DeepSeek Harness | `>=0.2.2-rc.1 <0.3.0` |
+| DeepSeek Harness | `>=0.2.2-rc.1 <0.3.0 \|\| ^0.3.0-rc.2` |
 | 运行界面 | Web 与 Desktop（桌面版） |
 | 必需组件 | profile 中已挂载 `@deepseek-ai/dsh-mcp-manager`（官方 Web/Desktop 组合默认提供） |
 | Node.js | `>=22`（仅随 DSH 运行，无需单独安装） |

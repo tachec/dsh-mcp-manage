@@ -99,12 +99,15 @@ const mcpManager = {
 }
 
 const tools = {
-  definitions() {
+  // 0.2.3+ exposes the scope-aware list as `getAll()`; the bundle still falls
+  // back to `definitions()` for hosts that publish only that.
+  getAll() {
     return [{ name: 'mcp__github__search' }, { name: 'mcp__windows__Screenshot' }, { name: 'read' }]
   },
 }
 
-const connection = { authorizeIndex: () => true }
+/** The host request gate: `admit` on 0.2.3+, `authorizeIndex` before it. */
+const connection = { admit: () => ({ peer: { principal: { kind: 'owner' } } }) }
 
 const routes = []
 const ctx = {
@@ -364,6 +367,14 @@ const assert = (condition, label, extra) => {
 
 // 14. Auth gate
 {
+  // A 0.2.3+ host refuses with `{ rejection }` after its own source and
+  // credential checks; the bundle answers with that status.
+  connection.admit = () => ({ rejection: 403 })
+  const refused = await call('GET')
+  assert(refused.status === 403 && refused.data.error === 'not-admitted', 'admit refusal owns the response', refused)
+
+  // A host that still publishes `authorizeIndex` keeps working.
+  delete connection.admit
   connection.authorizeIndex = (request, response) => {
     response.statusCode = 401
     response.setHeader('content-type', 'text/plain')
@@ -373,7 +384,7 @@ const assert = (condition, label, extra) => {
   const request = makeRequest('GET')
   const response = makeResponse()
   await routes[0].handler(request, response)
-  assert(response.statusCode === 401 && response.body === 'denied', 'auth refusal owns the response', response.body)
+  assert(response.statusCode === 401 && response.body === 'denied', 'legacy auth refusal owns the response', response.body)
 }
 
 await rm(testHome, { recursive: true, force: true })

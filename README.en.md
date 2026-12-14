@@ -35,7 +35,7 @@ The plugin registers a management page under **Settings → MCP** and optionally
 
 | Item | Requirement |
 | --- | --- |
-| DeepSeek Harness | `>=0.2.2-rc.1 <0.3.0` |
+| DeepSeek Harness | `>=0.2.2-rc.1 <0.3.0 \|\| ^0.3.0-rc.2` |
 | Surface | Web and Desktop GUI |
 | Required row | `@deepseek-ai/dsh-mcp-manager` composed in the profile (shipped Web/Desktop compositions already have it) |
 | Node.js | `>=22` (provided by DSH; nothing extra to install) |
