@@ -387,6 +387,23 @@ const assert = (condition, label, extra) => {
   assert(response.statusCode === 401 && response.body === 'denied', 'legacy auth refusal owns the response', response.body)
 }
 
+// 15. Admitted Peer handed to the handler
+{
+  // A 0.3.0 host admits the route and passes the Peer as the handler's
+  // trailing argument; the handler reuses it instead of admitting again.
+  delete connection.authorizeIndex
+  connection.admit = () => ({ rejection: 401 })
+  const owner = makeResponse()
+  await routes[0].handler(makeRequest('GET'), owner, { principal: { kind: 'owner' } })
+  const ownerData = JSON.parse(owner.body)
+  assert(owner.statusCode === 200 && ownerData.ok === true, 'owner Peer skips in-handler admission', owner.statusCode)
+
+  const other = makeResponse()
+  await routes[0].handler(makeRequest('GET'), other, { principal: { kind: 'guest' } })
+  const otherData = JSON.parse(other.body)
+  assert(other.statusCode === 403 && otherData.error === 'not-owner', 'non-owner Peer is refused', otherData)
+}
+
 await rm(testHome, { recursive: true, force: true })
 
 console.log('\nAll Host smoke tests passed.')

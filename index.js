@@ -205,7 +205,16 @@ function admissionFacts(request) {
  * credential checks. The older call stays for hosts that still publish it, so
  * one bundle serves both lines.
  */
-function authorized(ctx, request, response) {
+function authorized(ctx, request, response, peer) {
+  // The host admits the route and hands the handler the admitted Peer as its
+  // trailing argument. Reuse that admission: verifying the same request again
+  // inside the handler re-runs the login check for no benefit and can refuse
+  // an already admitted request.
+  if (peer !== undefined) {
+    if (peer?.principal?.kind === 'owner') return true
+    sendJson(response, 403, { ok: false, error: 'not-owner' })
+    return false
+  }
   let connection
   try {
     connection = ctx.get('connection')
@@ -1026,9 +1035,9 @@ async function dispatch(ctx, body) {
 }
 
 /** One management request. */
-async function handle(ctx, request, response) {
+async function handle(ctx, request, response, peer) {
   try {
-    if (!authorized(ctx, request, response)) return
+    if (!authorized(ctx, request, response, peer)) return
     if (request.method === 'GET') {
       const state = await buildState(ctx)
       sendJson(response, 200, state)
@@ -1068,7 +1077,7 @@ export const inject = ['webServer']
 export function apply(ctx) {
   ctx.effect(
     () => ctx.webServer.register(
-      { kind: 'exact', path: ROUTE, handler: (request, response) => handle(ctx, request, response) },
+      { kind: 'exact', path: ROUTE, handler: (request, response, peer) => handle(ctx, request, response, peer) },
       'dsh-mcp-manage: management api',
     ),
     'dsh-mcp-manage: management api route',
