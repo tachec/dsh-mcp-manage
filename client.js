@@ -84,12 +84,14 @@ window.__ModuleLoader__.load({
       'status.connecting': '连接中…',
       'status.reconnecting': '重连中（{attempt}/{max}）',
       'status.waiting': '等待凭据',
+      'status.waitingAuth': '等待授权',
       'status.failed': '连接失败',
       'status.disabled': '已停用',
       'status.closed': '已关闭',
       'status.unknown': '状态未知',
       'status.rowFailed': '插件行加载失败',
       'status.noTools': '运行中，暂无工具',
+      'status.onDemand': '按需加载工具',
       'tools.title': '已注册工具',
       'tools.none': '连接后这里会列出服务器提供的工具。',
       'tools.more': '还有 {count} 个',
@@ -129,7 +131,11 @@ window.__ModuleLoader__.load({
       'errors.settings-missing': '设置服务未就绪，无法保存 MCP 配置。',
       'errors.loader-unavailable': '读取插件清单失败。',
       'errors.disabled': '这个静态 MCP 行已停用，请先启用再编辑。',
-      'errors.not-mcp-client': '这个插件行不是 MCP 客户端。',
+      'errors.not-mcp-client': '这个插件行不是 MCP 服务器行。',
+      'errors.tool-loading-invalid': '工具加载方式只能是 eager 或 on-demand。',
+      'errors.oauth-invalid': 'OAuth 配置不合法。',
+      'errors.oauth-transport': 'OAuth 只能用于 Streamable HTTP 服务器。',
+      'errors.catalog-description-invalid': '工具目录摘要长度必须不小于 4。',
       'errors.config-editor-missing': '配置编辑服务不可用，无法保存静态 MCP 行。',
       'errors.plugin-manager-missing': '插件管理服务不可用，无法启停静态 MCP 行。',
       'errors.server-required': '缺少服务器配置。',
@@ -147,7 +153,7 @@ window.__ModuleLoader__.load({
       'notice.refreshed': '已刷新',
       'notice.restartRequired': '已保存，重启 DSH 后生效。',
       'notice.secrets': '环境变量与请求头会明文保存在 profile 中；密钥请使用 ${credential:REF} 模板，由凭据服务解析。',
-      'version.label': '界面版本 1.5',
+      'version.label': '界面版本 1.6',
       'shortcut.title': '左侧栏快捷入口',
       'shortcut.hint': '在 DSH 左侧栏显示 MCP 图标，点击直接打开本页。',
       'confirm.deleteTitle': '删除服务器',
@@ -189,6 +195,8 @@ window.__ModuleLoader__.load({
       'form.call': '调用超时（毫秒）',
       'form.reconnect': '断线自动重连',
       'form.failOnStartup': '启动失败时让插件行加载失败',
+      'form.toolLoading': '工具加载方式',
+      'form.toolLoadingHint': 'eager 在连接后列出全部工具；on-demand 只注册按需加载入口。',
       'form.jsonHint': '粘贴 Claude Desktop / Cursor 的 mcpServers 配置、DSH 的 servers 配置，或单个服务器对象；一次可以添加多个。',
       'form.jsonEditHint': '只修改当前服务器：可以只写一个服务器对象，名称保持为 “{name}”。',
       'form.jsonPlaceholder': '{\n  "mcpServers": {\n    "github": {\n      "command": "npx",\n      "args": ["-y", "@modelcontextprotocol/server-github"],\n      "env": { "GITHUB_TOKEN": "..." }\n    }\n  }\n}',
@@ -198,7 +206,7 @@ window.__ModuleLoader__.load({
       'form.nameTaken': '这个名称已经存在。',
       'form.advancedHint': '留空表示使用默认值。',
       'static.title': '静态接入',
-      'static.lead': '这些服务器由 profile 或插件补丁里的 @deepseek-ai/dsh-mcp-client 行挂载。可以在这里启停、编辑或查看工具；删除需要在对应的补丁里移除。',
+      'static.lead': '这些服务器由 profile 或插件补丁里的 @deepseek-ai/dsh-mcp-client 或 @deepseek-ai/dsh-mcp-manager/server 行挂载。可以在这里启停、编辑或查看工具；删除需要在对应的补丁里移除。',
       'static.disabledHint': '这一行已停用；启用后才能编辑配置。',
       'static.conflict': '与托管服务器同名，可能无法同时运行。',
       'static.empty': '没有静态接入的 MCP 行。',
@@ -233,6 +241,10 @@ window.__ModuleLoader__.load({
       'config.startup': '启动超时',
       'config.call': '调用超时',
       'config.reconnect': '自动重连',
+      'config.toolLoading': '工具加载',
+      'config.toolLoading.eager': '启动时加载',
+      'config.toolLoading.onDemand': '按需加载',
+      'config.oauth': 'OAuth',
       'config.enabled': '启用',
       'config.none': '无额外配置',
       'config.on': '开',
@@ -269,12 +281,14 @@ window.__ModuleLoader__.load({
       'status.connecting': 'Connecting…',
       'status.reconnecting': 'Reconnecting ({attempt}/{max})',
       'status.waiting': 'Waiting for credentials',
+      'status.waitingAuth': 'Waiting for authorization',
       'status.failed': 'Connection failed',
       'status.disabled': 'Disabled',
       'status.closed': 'Closed',
       'status.unknown': 'Unknown state',
       'status.rowFailed': 'Plugin row failed to load',
       'status.noTools': 'Running, no tools yet',
+      'status.onDemand': 'On-demand tool loading',
       'tools.title': 'Registered tools',
       'tools.none': 'Tools this server provides appear here once it connects.',
       'tools.more': '{count} more',
@@ -314,7 +328,11 @@ window.__ModuleLoader__.load({
       'errors.settings-missing': 'The settings service is not ready; the MCP configuration cannot be saved.',
       'errors.loader-unavailable': 'The plugin list could not be read.',
       'errors.disabled': 'This static MCP row is disabled; enable it before editing.',
-      'errors.not-mcp-client': 'That plugin row is not an MCP client.',
+      'errors.not-mcp-client': 'That plugin row is not an MCP server row.',
+      'errors.tool-loading-invalid': 'Tool loading must be eager or on-demand.',
+      'errors.oauth-invalid': 'The OAuth configuration is invalid.',
+      'errors.oauth-transport': 'OAuth is only available for Streamable HTTP servers.',
+      'errors.catalog-description-invalid': 'The catalog description length must be at least 4.',
       'errors.config-editor-missing': 'The config editor is unavailable; the static MCP row cannot be saved.',
       'errors.plugin-manager-missing': 'The plugin manager is unavailable; the static MCP row cannot be toggled.',
       'errors.server-required': 'The server configuration is missing.',
@@ -332,7 +350,7 @@ window.__ModuleLoader__.load({
       'notice.refreshed': 'Refreshed',
       'notice.restartRequired': 'Saved; restart DSH to apply.',
       'notice.secrets': 'Environment values and headers are stored in the profile as plain text; keep secrets in ${credential:REF} templates so the credentials service resolves them.',
-      'version.label': 'UI build 1.5',
+      'version.label': 'UI build 1.6',
       'shortcut.title': 'Sidebar shortcut',
       'shortcut.hint': 'Show an MCP icon in the DSH sidebar that opens this page.',
       'confirm.deleteTitle': 'Delete server',
@@ -374,6 +392,8 @@ window.__ModuleLoader__.load({
       'form.call': 'Call timeout (ms)',
       'form.reconnect': 'Reconnect automatically',
       'form.failOnStartup': 'Fail the plugin row when startup fails',
+      'form.toolLoading': 'Tool loading',
+      'form.toolLoadingHint': 'eager lists every tool after connecting; on-demand only registers the loader entry.',
       'form.jsonHint': 'Paste a Claude Desktop / Cursor mcpServers document, a DSH servers document, or one server object; several servers may be added at once.',
       'form.jsonEditHint': 'Only this server is updated: one server object is enough, keep the name “{name}”.',
       'form.jsonPlaceholder': '{\n  "mcpServers": {\n    "github": {\n      "command": "npx",\n      "args": ["-y", "@modelcontextprotocol/server-github"],\n      "env": { "GITHUB_TOKEN": "..." }\n    }\n  }\n}',
@@ -383,7 +403,7 @@ window.__ModuleLoader__.load({
       'form.nameTaken': 'That name is already taken.',
       'form.advancedHint': 'Leave a field empty to use the default.',
       'static.title': 'Statically composed',
-      'static.lead': 'These servers are mounted by @deepseek-ai/dsh-mcp-client rows in the profile or a plugin patch. Enable, disable, edit or inspect them here; removing the row belongs in that patch.',
+      'static.lead': 'These servers are mounted by @deepseek-ai/dsh-mcp-client or @deepseek-ai/dsh-mcp-manager/server rows in the profile or a plugin patch. Enable, disable, edit or inspect them here; removing the row belongs in that patch.',
       'static.disabledHint': 'This row is disabled; enable it before editing its configuration.',
       'static.conflict': 'Shares a name with a managed server; they may not run together.',
       'static.empty': 'No statically composed MCP rows.',
@@ -418,6 +438,10 @@ window.__ModuleLoader__.load({
       'config.startup': 'Startup timeout',
       'config.call': 'Call timeout',
       'config.reconnect': 'Reconnect',
+      'config.toolLoading': 'Tool loading',
+      'config.toolLoading.eager': 'Eager',
+      'config.toolLoading.onDemand': 'On-demand',
+      'config.oauth': 'OAuth',
       'config.enabled': 'Enabled',
       'config.none': 'No extra configuration',
       'config.on': 'on',
@@ -582,19 +606,7 @@ window.__ModuleLoader__.load({
       return 'manager.missing'
     }
 
-    function statusView(server, isStatic) {
-      if (isStatic) {
-        if (server.enabled === false) return { tone: 'idle', label: t('status.disabled') }
-        if (server.phase === 'failed') {
-          return { tone: 'error', label: t('status.rowFailed'), detail: t('static.phase', { phase: t('phase.failed') }) }
-        }
-        if (server.tools.length > 0) return { tone: 'ok', label: t('status.connected', { count: server.tools.length }) }
-        if (server.phase === 'active') return { tone: 'warn', label: t('status.noTools') }
-        return { tone: 'idle', label: t('status.unknown'), detail: server.phase ? t('static.phase', { phase: t('phase.' + server.phase) }) : '' }
-      }
-      if (server.enabled === false) return { tone: 'idle', label: t('status.disabled') }
-      const status = server.status
-      if (status === null || typeof status !== 'object') return { tone: 'idle', label: t('status.unknown') }
+    function connectionStatusView(server, status) {
       switch (status.state) {
         case 'connected':
           return {
@@ -612,6 +624,8 @@ window.__ModuleLoader__.load({
           }
         case 'waiting-credentials':
           return { tone: 'warn', label: t('status.waiting'), detail: status.lastError }
+        case 'waiting-authorization':
+          return { tone: 'warn', label: t('status.waitingAuth'), detail: status.lastError || status.reason }
         case 'failed':
           return { tone: 'error', label: t('status.failed'), detail: status.lastError || status.reason }
         case 'disabled':
@@ -621,6 +635,28 @@ window.__ModuleLoader__.load({
         default:
           return { tone: 'idle', label: t('status.unknown'), detail: status.state }
       }
+    }
+
+    function statusView(server, isStatic) {
+      if (isStatic) {
+        if (server.enabled === false) return { tone: 'idle', label: t('status.disabled') }
+        if (server.phase === 'failed') {
+          return { tone: 'error', label: t('status.rowFailed'), detail: t('static.phase', { phase: t('phase.failed') }) }
+        }
+        if (server.status !== null && typeof server.status === 'object' && server.status.state !== 'disabled') {
+          return connectionStatusView(server, server.status)
+        }
+        if (server.toolLoading === 'on-demand' && server.phase === 'active') {
+          return { tone: 'ok', label: t('status.onDemand') }
+        }
+        if (server.tools.length > 0) return { tone: 'ok', label: t('status.connected', { count: server.tools.length }) }
+        if (server.phase === 'active') return { tone: 'warn', label: t('status.noTools') }
+        return { tone: 'idle', label: t('status.unknown'), detail: server.phase ? t('static.phase', { phase: t('phase.' + server.phase) }) : '' }
+      }
+      if (server.enabled === false) return { tone: 'idle', label: t('status.disabled') }
+      const status = server.status
+      if (status === null || typeof status !== 'object') return { tone: 'idle', label: t('status.unknown') }
+      return connectionStatusView(server, status)
     }
 
     function probeView(probe) {
@@ -1142,6 +1178,9 @@ window.__ModuleLoader__.load({
         reconnect: true,
         reconnectConfig: null,
         failOnStartupError: false,
+        toolLoading: 'eager',
+        oauth: null,
+        catalogDescriptionMaxLength: '',
       }
     }
 
@@ -1163,6 +1202,9 @@ window.__ModuleLoader__.load({
       form.reconnect = !(config.reconnect !== null && typeof config.reconnect === 'object' && config.reconnect.enabled === false)
       form.reconnectConfig = config.reconnect !== null && typeof config.reconnect === 'object' ? { ...config.reconnect } : null
       form.failOnStartupError = config.failOnStartupError === true
+      form.toolLoading = config.toolLoading === 'on-demand' ? 'on-demand' : 'eager'
+      form.oauth = config.oauth !== null && typeof config.oauth === 'object' && !Array.isArray(config.oauth) ? config.oauth : null
+      form.catalogDescriptionMaxLength = typeof config.catalogDescriptionMaxLength === 'number' ? String(config.catalogDescriptionMaxLength) : ''
       void staticMode
       return form
     }
@@ -1171,7 +1213,7 @@ window.__ModuleLoader__.load({
       if (server === null || server === undefined) return ''
       const source = server.config ?? server
       const config = {}
-      for (const key of ['transport', 'command', 'args', 'env', 'cwd', 'url', 'headers', 'startupTimeoutMs', 'toolCallTimeoutMs', 'closeTimeoutMs', 'reconnect', 'failOnStartupError']) {
+      for (const key of ['transport', 'command', 'args', 'env', 'cwd', 'url', 'headers', 'startupTimeoutMs', 'toolCallTimeoutMs', 'closeTimeoutMs', 'reconnect', 'failOnStartupError', 'toolLoading', 'catalogDescriptionMaxLength', 'expandTemplates', 'maxInstructionBytes', 'oauth']) {
         if (source[key] !== undefined) config[key] = source[key]
       }
       return JSON.stringify(config, null, 2)
@@ -1185,6 +1227,8 @@ window.__ModuleLoader__.load({
       const [submitting, setSubmitting] = useState(false)
       const t2 = t
       const isEdit = mode === 'edit'
+      const staticKind = staticMode ? (initial?.rowKind ?? 'client') : ''
+      const clientRow = !staticMode || staticKind === 'client'
       const title = staticMode && isEdit
         ? t2('form.staticTitle', { name: form.name || '' })
         : isEdit
@@ -1234,7 +1278,9 @@ window.__ModuleLoader__.load({
           const baseReconnect = form.reconnectConfig !== null && typeof form.reconnectConfig === 'object' ? form.reconnectConfig : {}
           config.reconnect = { ...baseReconnect, enabled: form.reconnect !== false }
         }
-        if (staticMode) config.failOnStartupError = form.failOnStartupError === true
+        config.toolLoading = form.toolLoading === 'on-demand' ? 'on-demand' : 'eager'
+        if (form.transport === 'streamable-http' && form.oauth !== null && typeof form.oauth === 'object') config.oauth = form.oauth
+        if (staticMode && clientRow) config.failOnStartupError = form.failOnStartupError === true
         return { name: staticMode ? initial?.name : serverName, server: config }
       }
 
@@ -1367,6 +1413,18 @@ window.__ModuleLoader__.load({
                 onChange: update('cwd'),
               }))
               : null,
+            h(Field, {
+              key: 'toolLoading',
+              label: t2('form.toolLoading'),
+              hint: t2('form.toolLoadingHint'),
+            }, h('select', {
+              className: 'mcp-manage-select',
+              value: form.toolLoading,
+              onChange: update('toolLoading'),
+            }, [
+              h('option', { key: 'eager', value: 'eager' }, t2('config.toolLoading.eager')),
+              h('option', { key: 'on-demand', value: 'on-demand' }, t2('config.toolLoading.onDemand')),
+            ])),
             h('div', { key: 'numbers', className: 'mcp-manage-row2' }, [
               h(Field, { key: 'startup', label: t2('form.startup'), hint: t2('form.advancedHint') }, h('input', {
                 className: 'mcp-manage-input',
@@ -1391,11 +1449,13 @@ window.__ModuleLoader__.load({
               onChange: update('closeTimeoutMs'),
             })),
             staticMode
-              ? h('label', { key: 'fail', className: 'mcp-manage-check' }, h('input', {
-                type: 'checkbox',
-                checked: form.failOnStartupError === true,
-                onChange: (event) => setForm((current) => ({ ...current, failOnStartupError: event.target.checked })),
-              }), t2('form.failOnStartup'))
+              ? (clientRow
+                ? h('label', { key: 'fail', className: 'mcp-manage-check' }, h('input', {
+                  type: 'checkbox',
+                  checked: form.failOnStartupError === true,
+                  onChange: (event) => setForm((current) => ({ ...current, failOnStartupError: event.target.checked })),
+                }), t2('form.failOnStartup'))
+                : null)
               : h('label', { key: 'reconnect', className: 'mcp-manage-check' }, h('input', {
                 type: 'checkbox',
                 checked: form.reconnect !== false,
@@ -1524,6 +1584,11 @@ window.__ModuleLoader__.load({
       const reconnect = server.reconnect
       if (reconnect !== null && typeof reconnect === 'object') {
         rows.push([t('config.reconnect'), reconnect.enabled === false ? t('config.off') : t('config.on')])
+      }
+      rows.push([t('config.toolLoading'),
+        server.toolLoading === 'on-demand' ? t('config.toolLoading.onDemand') : t('config.toolLoading.eager')])
+      if (server.oauth !== null && typeof server.oauth === 'object') {
+        rows.push([t('config.oauth'), h('code', null, server.oauth.credentialKey || '—')])
       }
       return rows
     }

@@ -4,7 +4,7 @@
 
 A single place to manage every MCP server in DeepSeek Harness (dsh): add, edit, delete, inspect, start/stop, probe and restart — without editing YAML by hand.
 
-The plugin registers a management page under **Settings → MCP** and optionally a **MCP** icon in the left sidebar that opens the same page as a full main panel. It drives the stock `@deepseek-ai/dsh-mcp-manager` fleet and also lists statically composed `@deepseek-ai/dsh-mcp-client` rows, so both the managed fleet and static rows are visible in one place.
+The plugin registers a management page under **Settings → MCP** and optionally a **MCP** icon in the left sidebar that opens the same page as a full main panel. It drives the stock `@deepseek-ai/dsh-mcp-manager` fleet and also lists statically composed `@deepseek-ai/dsh-mcp-client` and `@deepseek-ai/dsh-mcp-manager/server` rows, so both the managed fleet and static rows are visible in one place.
 
 ## Features
 
@@ -14,9 +14,9 @@ The plugin registers a management page under **Settings → MCP** and optionally
   - changes are written to the current profile and applied live — no restart;
   - enable/disable without deleting the entry;
   - one-click probe (connect + list tools) and restart (fresh connection, reset reconnect budget);
-  - live status, tool count, tool names and full configuration.
+  - live status, tool count, tool names and full configuration, including the 0.4 `toolLoading` and `oauth` fields.
 - **Static rows**
-  - lists `@deepseek-ai/dsh-mcp-client` rows declared by the profile or a plugin patch;
+  - lists `@deepseek-ai/dsh-mcp-client` and `@deepseek-ai/dsh-mcp-manager/server` rows declared by the profile or a plugin patch;
   - inspect status/tools, enable or disable the row, edit its configuration;
   - the row belongs to its patch, so the page does not delete it.
 - **Import from other apps**
@@ -35,7 +35,7 @@ The plugin registers a management page under **Settings → MCP** and optionally
 
 | Item | Requirement |
 | --- | --- |
-| DeepSeek Harness | `>=0.2.2-rc.1 <0.3.0 \|\| ^0.3.0-rc.2` |
+| DeepSeek Harness | `>=0.2.2-rc.1 <0.3.0 \|\| ^0.3.0-rc.2 \|\| ^0.4.0-alpha.1` |
 | Surface | Web and Desktop GUI |
 | Required row | `@deepseek-ai/dsh-mcp-manager` composed in the profile (shipped Web/Desktop compositions already have it) |
 | Node.js | `>=22` (provided by DSH; nothing extra to install) |
@@ -123,7 +123,7 @@ Also accepted: DSH's `{ "servers": { ... } }` wrapper, a plain `{ "name": { ... 
 
 | | Managed servers | Static rows |
 | --- | --- | --- |
-| Stored in | `@deepseek-ai/dsh-mcp-manager`'s `config.servers` (written to the profile patch) | standalone `@deepseek-ai/dsh-mcp-client` rows in a profile or plugin patch |
+| Stored in | `@deepseek-ai/dsh-mcp-manager`'s `config.servers` (written to the profile patch) | standalone `@deepseek-ai/dsh-mcp-client` or `@deepseek-ai/dsh-mcp-manager/server` rows in a profile or plugin patch |
 | Mounted by | the MCP manager, live | the DSH Loader at startup/reload |
 | This page | add, edit, delete, enable/disable, probe, restart | inspect, enable/disable, edit; **no delete** |
 | Delete | from the page | remove the patch row or uninstall the owning plugin |
@@ -154,7 +154,7 @@ Every change affects only the current profile.
 - Agent-preset MCP rows are outside this page's scope; it covers the current profile's global plane.
 - Static rows cannot be deleted here; they belong to the declaring patch.
 - Legacy SSE transport is unsupported; use Streamable HTTP.
-- No OAuth flow; provide credentials through environment/header templates.
+- The page keeps and displays existing `oauth` configuration but offers no browser OAuth authorize/sign-out flow; authorize through the DSH plugin account entry or configuration. Other authenticated servers can use environment/header templates.
 - Probe output has a timeout and a tool-count cap; oversized lists are truncated and marked.
 - The sidebar preference is Host-scoped per profile and cached in the browser; it is not shared across DSH instances/profiles.
 

@@ -25,6 +25,7 @@ import { dirname, join } from 'node:path'
 const ROUTE = '/dsh-mcp-manage/api'
 const MANAGER_PKG = '@deepseek-ai/dsh-mcp-manager'
 const CLIENT_PKG = '@deepseek-ai/dsh-mcp-client'
+const SERVER_ROW_PKG = '@deepseek-ai/dsh-mcp-manager/server'
 const SERVER_NAME = /^[A-Za-z0-9_-]{1,32}$/
 const MAX_BODY_BYTES = 256 * 1024
 const MAX_CONFIG_BYTES = 2 * 1024 * 1024
@@ -34,6 +35,7 @@ const PROBE_TIMEOUT_MS = 20_000
 const MANAGER_FIELDS = [
   'transport', 'command', 'args', 'env', 'cwd', 'url', 'headers',
   'enabled', 'toolCallTimeoutMs', 'startupTimeoutMs', 'closeTimeoutMs', 'reconnect',
+  'oauth', 'toolLoading',
 ]
 
 /** The last discovery scan, reused for a few seconds across page refreshes. */
@@ -290,6 +292,28 @@ function reconnectOf(value) {
   return Object.keys(out).length === 0 ? undefined : out
 }
 
+/** Read the tool-loading mode DSH 0.4 added to managed and static servers. */
+function toolLoadingOf(value) {
+  if (value === undefined || value === null || value === '') return undefined
+  if (value === 'eager' || value === 'on-demand') return value
+  throw fail('tool-loading-invalid', 'toolLoading 必须为 eager 或 on-demand。')
+}
+
+/** Read the OAuth options DSH 0.4 accepts on streamable-http entries. */
+function oauthOf(value, transport) {
+  if (value === undefined || value === null) return undefined
+  if (typeof value !== 'object' || Array.isArray(value)) {
+    throw fail('oauth-invalid', 'oauth 必须是对象。')
+  }
+  if (transport !== 'streamable-http') {
+    throw fail('oauth-transport', 'OAuth 只能用于 streamable-http 服务器。')
+  }
+  if (typeof value.credentialKey !== 'string' || !/^mcp-client\//.test(value.credentialKey)) {
+    throw fail('oauth-invalid', 'oauth.credentialKey 必须是以 mcp-client/ 开头的凭据记录地址。')
+  }
+  return plain(value)
+}
+
 /** The transport an entry asks for; `type` is accepted for pasted third-party JSON. */
 function transportOf(input) {
   if (input === null || typeof input !== 'object') return ''
@@ -354,6 +378,14 @@ function normalizeManagerEntry(input) {
   if (closeTimeoutMs !== undefined) out.closeTimeoutMs = closeTimeoutMs
   const reconnect = reconnectOf(input.reconnect)
   if (reconnect !== undefined) out.reconnect = reconnect
+  const toolLoading = toolLoadingOf(input.toolLoading)
+  if (toolLoading !== undefined) out.toolLoading = toolLoading
+  if (transport === 'streamable-http') {
+    const oauth = oauthOf(input.oauth, transport)
+    if (oauth !== undefined) out.oauth = oauth
+  } else if (input.oauth !== undefined && input.oauth !== null) {
+    throw fail('oauth-transport', 'OAuth 只能用于 streamable-http 服务器。')
+  }
   if (input.enabled === false || input.disabled === true) out.enabled = false
   return out
 }
@@ -386,6 +418,8 @@ function summarizeServer(config) {
     startupTimeoutMs: positiveNumber(source.startupTimeoutMs),
     closeTimeoutMs: positiveNumber(source.closeTimeoutMs),
     reconnect: reconnectOf(source.reconnect),
+    toolLoading: source.toolLoading === 'on-demand' ? 'on-demand' : 'eager',
+    oauth: source.oauth !== null && typeof source.oauth === 'object' && !Array.isArray(source.oauth) ? plain(source.oauth) : undefined,
     config: plain(source),
   }
 }
@@ -746,16 +780,19 @@ async function buildState(ctx, options = {}) {
   else capabilities.staticEditable = true
 
   for (const entry of entries) {
-    if (entry.options?.name !== CLIENT_PKG) continue
+    const rowPackage = staticRowPackage(entry)
+    if (rowPackage === undefined) continue
     const config = entry.options.config ?? {}
     const name = typeof config.serverName === 'string' ? config.serverName : ''
     staticServers.push({
       entryId: entry.id,
+      rowKind: rowPackage === CLIENT_PKG ? 'client' : 'manager-server',
       name,
       ...summarizeServer(config),
       enabled: entry.disabled !== true,
       phase: phaseOf(entry),
       config: plain(config),
+      status: statuses.get(name) ?? null,
       tools: toolsByServer.get(name) ?? [],
       conflict: servers.some(server => server.name === name),
     })
@@ -785,12 +822,19 @@ async function buildState(ctx, options = {}) {
 function staticNames(ctx) {
   const names = new Set()
   for (const entry of relevantEntries(ctx)) {
-    if (entry.options?.name !== CLIENT_PKG) continue
+    if (staticRowPackage(entry) === undefined) continue
     if (entry.disabled === true) continue
     const serverName = entry.options.config?.serverName
     if (typeof serverName === 'string' && serverName !== '') names.add(serverName)
   }
   return names
+}
+
+/** The package of a statically composed MCP server row, or undefined. */
+function staticRowPackage(entry) {
+  const name = entry?.options?.name
+  if (name === CLIENT_PKG || name === SERVER_ROW_PKG) return name
+  return undefined
 }
 
 /** Add one or more managed servers. */
@@ -917,7 +961,7 @@ async function probeServer(ctx, body) {
 /** Enable or disable one statically composed mcp-client row. */
 async function staticToggle(ctx, body) {
   const entry = entryById(ctx, body.entryId)
-  if (entry.options?.name !== CLIENT_PKG) throw fail('not-mcp-client', '这个插件行不是 MCP 客户端。')
+  if (staticRowPackage(entry) === undefined) throw fail('not-mcp-client', '这个插件行不是 MCP 服务器行。')
   let pluginManager
   try {
     pluginManager = ctx.get('pluginManager')
@@ -932,15 +976,18 @@ async function staticToggle(ctx, body) {
   return { change: outcome, state: await buildState(ctx) }
 }
 
-/** Build the next static mcp-client config, clearing the other transport's fields. */
-function staticNextConfig(current, input) {
+/** Build the next static MCP row config, clearing the other transport's fields. */
+function staticNextConfig(current, input, rowPackage) {
   if (input === null || typeof input !== 'object') throw fail('server-required', '缺少服务器配置。')
+  const clientRow = rowPackage === CLIENT_PKG
   const transport = transportOf(input) || transportOf(current)
   if (transport !== 'stdio' && transport !== 'streamable-http') {
     throw fail('transport-required', '请选择传输方式：stdio 或 streamable-http。')
   }
   const out = {}
-  for (const key of ['serverName', 'expandTemplates', 'maxInstructionBytes', 'failOnStartupError']) {
+  const carried = ['serverName', 'toolLoading', 'oauth']
+  if (clientRow) carried.push('expandTemplates', 'maxInstructionBytes', 'failOnStartupError', 'catalogDescriptionMaxLength')
+  for (const key of carried) {
     if (current[key] !== undefined) out[key] = current[key]
   }
   out.serverName = typeof current.serverName === 'string' && current.serverName !== '' ? current.serverName : input.serverName
@@ -969,14 +1016,45 @@ function staticNextConfig(current, input) {
   }
   const reconnect = reconnectOf(input.reconnect !== undefined ? input.reconnect : current.reconnect)
   if (reconnect !== undefined) out.reconnect = reconnect
-  if (input.failOnStartupError !== undefined) out.failOnStartupError = input.failOnStartupError === true
+  const toolLoading = toolLoadingOf(input.toolLoading)
+  if (toolLoading !== undefined) out.toolLoading = toolLoading
+  if (transport === 'streamable-http') {
+    if (input.oauth !== undefined) {
+      if (input.oauth === null) delete out.oauth
+      else out.oauth = oauthOf(input.oauth, transport)
+    }
+  } else {
+    delete out.oauth
+    if (input.oauth !== undefined && input.oauth !== null) {
+      throw fail('oauth-transport', 'OAuth 只能用于 streamable-http 服务器。')
+    }
+  }
+  if (clientRow) {
+    if (input.expandTemplates !== undefined) out.expandTemplates = input.expandTemplates === true
+    const maxInstructionBytes = positiveNumber(input.maxInstructionBytes)
+    if (maxInstructionBytes !== undefined) out.maxInstructionBytes = maxInstructionBytes
+    const catalogDescriptionMaxLength = positiveNumber(input.catalogDescriptionMaxLength)
+    if (catalogDescriptionMaxLength !== undefined) {
+      if (catalogDescriptionMaxLength < 4) {
+        throw fail('catalog-description-invalid', 'catalogDescriptionMaxLength 必须是不小于 4 的整数。')
+      }
+      out.catalogDescriptionMaxLength = catalogDescriptionMaxLength
+    }
+    if (input.failOnStartupError !== undefined) out.failOnStartupError = input.failOnStartupError === true
+  } else {
+    delete out.expandTemplates
+    delete out.maxInstructionBytes
+    delete out.failOnStartupError
+    delete out.catalogDescriptionMaxLength
+  }
   return out
 }
 
 /** Edit one statically composed mcp-client row. */
 async function staticUpdate(ctx, body) {
   const entry = entryById(ctx, body.entryId)
-  if (entry.options?.name !== CLIENT_PKG) throw fail('not-mcp-client', '这个插件行不是 MCP 客户端。')
+  const rowPackage = staticRowPackage(entry)
+  if (rowPackage === undefined) throw fail('not-mcp-client', '这个插件行不是 MCP 服务器行。')
   if (entry.disabled === true) throw fail('disabled', '这个静态 MCP 行已停用，请先启用再编辑。')
   let configEditor
   try {
@@ -994,7 +1072,7 @@ async function staticUpdate(ctx, body) {
     input = map[current.serverName] ?? map[''] ?? (Object.keys(map).length === 1 ? Object.values(map)[0] : undefined)
     if (input === undefined) throw fail('json-name-mismatch', `JSON 中没有名为 “${String(current.serverName)}” 的服务器配置。`)
   }
-  const next = staticNextConfig(current, input)
+  const next = staticNextConfig(current, input, rowPackage)
   await configEditor.edit(entry, () => next)
   return { state: await buildState(ctx) }
 }
@@ -1078,7 +1156,6 @@ export function apply(ctx) {
   ctx.effect(
     () => ctx.webServer.register(
       { kind: 'exact', path: ROUTE, handler: (request, response, peer) => handle(ctx, request, response, peer) },
-      'dsh-mcp-manage: management api',
     ),
     'dsh-mcp-manage: management api route',
   )

@@ -307,6 +307,16 @@ const state = {
     onToggle() {}, onRestart() {}, onProbe() {}, onEdit() {}, onDelete() {},
   })
   assert(probed.text.includes('连接成功'), 'probe result renders', probed.text)
+  const awaitingAuthorization = {
+    ...connected,
+    name: 'oauth-server',
+    status: { configured: true, state: 'waiting-authorization', reason: 'missing', lastError: 'authorize the browser' },
+    toolLoading: 'on-demand',
+    oauth: { credentialKey: 'mcp-client/oauth-server' },
+  }
+  const authCard = renderTree(parts.ManagedCard, { server: awaitingAuthorization, busy: false, onToggle() {}, onRestart() {}, onProbe() {}, onEdit() {}, onDelete() {} })
+  assert(authCard.text.includes('等待授权'), 'waiting-authorization status renders', authCard.text)
+  assert(authCard.text.includes('mcp-client/oauth-server') && authCard.text.includes('按需加载'), 'oauth and toolLoading details render', authCard.text)
 }
 // 4. Static card
 {
@@ -314,6 +324,9 @@ const state = {
   assert(result.text.includes('cordis') && result.text.includes('Screenshot'), 'static card renders tools', result.text)
   const off = renderTree(parts.StaticCard, { server: state.staticServers[1], busy: false, canEdit: true, onToggle() {}, onEdit() {} })
   assert(off.text.includes('已停用'), 'disabled static card renders', off.text)
+  const onDemand = { ...state.staticServers[0], name: 'ondemand', tools: [], phase: 'active', toolLoading: 'on-demand', status: null }
+  const onDemandCard = renderTree(parts.StaticCard, { server: onDemand, busy: false, canEdit: true, onToggle() {}, onEdit() {} })
+  assert(onDemandCard.text.includes('按需加载工具'), 'on-demand static row status renders', onDemandCard.text)
 }
 // 5. Dialogs
 {
@@ -322,6 +335,7 @@ const state = {
   assert(add.text.includes('表单') && add.text.includes('JSON') && add.text.includes('stdio'), 'dialog tabs and transport render', add.text)
   const edit = renderTree(parts.ServerDialog, { mode: 'edit', initial: connected, staticMode: false, knownNames: ['github'], onClose() {}, onSubmit() {} })
   assert(edit.text.includes('编辑 github'), 'edit dialog title renders', edit.text)
+  assert(edit.text.includes('工具加载方式') && edit.text.includes('按需加载'), 'edit dialog renders tool loading field', edit.text)
   const staticEdit = renderTree(parts.ServerDialog, { mode: 'edit', initial: state.staticServers[0], staticMode: true, knownNames: [], onClose() {}, onSubmit() {} })
   assert(staticEdit.text.includes('Edit') || staticEdit.text.includes('编辑'), 'static edit dialog renders', staticEdit.text)
   const confirm = renderTree(parts.ConfirmDialog, { title: '删除服务器', body: '确认？', danger: true, confirmLabel: '删除', busy: false, onClose() {}, onConfirm() {} })

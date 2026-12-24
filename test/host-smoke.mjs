@@ -27,12 +27,40 @@ const staticEntry = {
   options: {
     id: 'windows-mcp-bridge',
     name: '@deepseek-ai/dsh-mcp-client',
-    config: { serverName: 'windows', transport: 'stdio', command: 'C:\\tools\\windows-mcp.exe', args: ['serve'], failOnStartupError: false, reconnect: { enabled: true, maxAttempts: 3 } },
+    config: {
+      serverName: 'windows',
+      transport: 'stdio',
+      command: 'C:\\tools\\windows-mcp.exe',
+      args: ['serve'],
+      expandTemplates: true,
+      maxInstructionBytes: 1024,
+      catalogDescriptionMaxLength: 80,
+      toolLoading: 'on-demand',
+      failOnStartupError: false,
+      reconnect: { enabled: true, maxAttempts: 3 },
+    },
   },
   disabled: false,
   fiber: { state: 2 },
 }
-const entries = [managerEntry, staticEntry]
+const serverRowEntry = {
+  id: 'include:github-row',
+  options: {
+    id: 'github-row',
+    name: '@deepseek-ai/dsh-mcp-manager/server',
+    config: {
+      serverName: 'github-row',
+      transport: 'streamable-http',
+      url: 'https://row.example/mcp',
+      oauth: { credentialKey: 'mcp-client/row', scope: 'read' },
+      toolLoading: 'on-demand',
+      startupTimeoutMs: 15000,
+    },
+  },
+  disabled: false,
+  fiber: { state: 2 },
+}
+const entries = [managerEntry, staticEntry, serverRowEntry]
 const calls = []
 
 const settings = {
@@ -86,6 +114,7 @@ const mcpManager = {
       status: { state: 'connected', toolCount: 2, connectedAt: Date.now() },
     }))
     list.push({ name: 'plugin-registered', configured: false, status: { state: 'failed', reason: 'gave-up', lastError: 'boom' } })
+    list.push({ name: 'github-row', configured: false, status: { state: 'waiting-authorization', reason: 'missing', lastError: 'authorize' } })
     return list
   },
   async restart(name) {
@@ -187,9 +216,16 @@ const assert = (condition, label, extra) => {
   assert(data.ok === true, 'GET snapshot ok')
   assert(data.manager.present === true && data.capabilities.managed === true, 'manager detected', data.manager)
   assert(data.servers.length === 0, 'no managed servers initially', data.servers)
-  assert(data.staticServers.length === 1 && data.staticServers[0].name === 'windows', 'static row listed', data.staticServers)
-  assert(data.staticServers[0].tools.includes('Screenshot'), 'static tools collected', data.staticServers[0].tools)
-  assert(data.manager.registered.length === 1, 'registered server listed', data.manager.registered)
+  assert(data.staticServers.length === 2, 'static rows listed', data.staticServers)
+  const windowsRow = data.staticServers.find((server) => server.name === 'windows')
+  const managerRow = data.staticServers.find((server) => server.name === 'github-row')
+  assert(windowsRow !== undefined && windowsRow.rowKind === 'client', 'mcp-client row listed', windowsRow)
+  assert(windowsRow.tools.includes('Screenshot'), 'static tools collected', windowsRow.tools)
+  assert(windowsRow.toolLoading === 'on-demand', 'static toolLoading exposed', windowsRow)
+  assert(managerRow !== undefined && managerRow.rowKind === 'manager-server', 'manager/server row listed', managerRow)
+  assert(managerRow.oauth.credentialKey === 'mcp-client/row', 'manager/server oauth exposed', managerRow)
+  assert(managerRow.status.state === 'waiting-authorization', 'manager/server status merged', managerRow.status)
+  assert(data.manager.registered.length === 2, 'registered servers listed', data.manager.registered)
 }
 
 // 2. Create from a Claude/Cursor document
@@ -223,6 +259,12 @@ const assert = (condition, label, extra) => {
 {
   const badName = await call('POST', { action: 'create', name: 'bad name!', server: { transport: 'stdio', command: 'x' } })
   assert(badName.data.ok === false && badName.data.code === 'invalid-name', 'invalid name refused', badName.data)
+  const oauthStdio = await call('POST', { action: 'create', name: 'oauth-stdio', server: { transport: 'stdio', command: 'x', oauth: { credentialKey: 'mcp-client/std' } } })
+  assert(oauthStdio.data.ok === false && oauthStdio.data.code === 'oauth-transport', 'oauth on stdio refused', oauthStdio.data)
+  const oauthKey = await call('POST', { action: 'create', name: 'oauth-key', server: { transport: 'streamable-http', url: 'https://x', oauth: { credentialKey: 'bad' } } })
+  assert(oauthKey.data.ok === false && oauthKey.data.code === 'oauth-invalid', 'invalid oauth key refused', oauthKey.data)
+  const badLoading = await call('POST', { action: 'create', name: 'bad-loading', server: { transport: 'stdio', command: 'x', toolLoading: 'lazy' } })
+  assert(badLoading.data.ok === false && badLoading.data.code === 'tool-loading-invalid', 'invalid toolLoading refused', badLoading.data)
   const sse = await call('POST', { action: 'create', json: JSON.stringify({ mcpServers: { old: { type: 'sse', url: 'https://x' } } }) })
   assert(sse.data.ok === false && sse.data.code === 'sse-unsupported', 'sse refused', sse.data)
   const noUrl = await call('POST', { action: 'create', json: JSON.stringify({ mcpServers: { h: { transport: 'streamable-http' } } }) })
@@ -234,13 +276,21 @@ const assert = (condition, label, extra) => {
   const { data } = await call('POST', {
     action: 'update',
     name: 'github',
-    server: { transport: 'http', url: 'https://example.com/mcp', headers: { Authorization: 'Bearer x' } },
+    server: {
+      transport: 'http',
+      url: 'https://example.com/mcp',
+      headers: { Authorization: 'Bearer x' },
+      toolLoading: 'on-demand',
+      oauth: { credentialKey: 'mcp-client/github', scope: 'read' },
+    },
   })
   assert(data.ok === true, 'update accepted', data)
   const state = await call('GET')
   const github = state.data.servers.find((server) => server.name === 'github')
   assert(github.transport === 'streamable-http' && github.url === 'https://example.com/mcp', 'update stored', github)
   assert(github.command === '', 'stdio fields cleared on transport switch', github)
+  assert(github.toolLoading === 'on-demand', 'toolLoading stored', github)
+  assert(github.oauth.credentialKey === 'mcp-client/github', 'oauth stored', github)
 }
 
 // 7. Toggle, probe, restart
@@ -249,6 +299,8 @@ const assert = (condition, label, extra) => {
   assert(toggled.data.ok === true && toggled.data.enabled === false, 'toggle off', toggled.data)
   const state = await call('GET')
   assert(state.data.servers.find((server) => server.name === 'github').enabled === false, 'toggle persisted')
+  assert(state.data.servers.find((server) => server.name === 'github').oauth.credentialKey === 'mcp-client/github', 'toggle keeps oauth')
+  assert(state.data.servers.find((server) => server.name === 'github').toolLoading === 'on-demand', 'toggle keeps toolLoading')
   const probe = await call('POST', { action: 'probe', name: 'github' })
   assert(probe.data.ok === true && probe.data.probe.ok === true, 'probe result returned', probe.data)
   const restart = await call('POST', { action: 'restart', name: 'github' })
@@ -327,6 +379,24 @@ const assert = (condition, label, extra) => {
   assert(windows.config.args[1] === 'tools\\server.exe', 'static args stored', windows.config)
   assert(windows.config.startupTimeoutMs === 5000, 'static timeout stored', windows.config)
   assert(windows.config.failOnStartupError === true, 'static failOnStartupError stored', windows.config)
+  assert(windows.config.toolLoading === 'on-demand', 'static toolLoading preserved', windows.config)
+  assert(windows.config.catalogDescriptionMaxLength === 80, 'static catalogDescriptionMaxLength preserved', windows.config)
+  assert(windows.config.expandTemplates === true, 'static expandTemplates preserved', windows.config)
+  assert(windows.config.maxInstructionBytes === 1024, 'static maxInstructionBytes preserved', windows.config)
+
+  const rowEdit = await call('POST', {
+    action: 'static-update',
+    entryId: 'include:github-row',
+    server: { transport: 'streamable-http', url: 'https://row.example/v2', failOnStartupError: true, catalogDescriptionMaxLength: 20 },
+  })
+  assert(rowEdit.data.ok === true, 'manager/server row edit accepted', rowEdit.data)
+  const row = (await call('GET')).data.staticServers.find((server) => server.name === 'github-row')
+  assert(row.config.url === 'https://row.example/v2', 'manager/server row url stored', row.config)
+  assert(row.config.oauth.credentialKey === 'mcp-client/row', 'manager/server row keeps oauth', row.config)
+  assert(row.config.toolLoading === 'on-demand', 'manager/server row keeps toolLoading', row.config)
+  assert(row.config.startupTimeoutMs === 15000, 'manager/server row keeps startupTimeoutMs', row.config)
+  assert(row.config.failOnStartupError === undefined, 'manager/server row drops mcp-client-only failOnStartupError', row.config)
+  assert(row.config.catalogDescriptionMaxLength === undefined, 'manager/server row drops mcp-client-only catalogDescriptionMaxLength', row.config)
 }
 
 // 11. Single-server JSON with explicit name, and name→server map

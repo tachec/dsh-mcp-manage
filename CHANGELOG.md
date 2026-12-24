@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.4.0 — 2026-12-24
+
+### Added
+
+- DeepSeek Harness 0.4.x support. `engines.dsh` now declares
+  `>=0.2.2-rc.1 <0.3.0 || ^0.3.0-rc.2 || ^0.4.0-alpha.1`.
+- Managed servers keep and edit the 0.4 `toolLoading` (`eager` / `on-demand`)
+  and `oauth` fields; toggling or updating another field no longer strips them.
+- Statically composed `@deepseek-ai/dsh-mcp-manager/server` rows are listed,
+  toggled and edited beside `@deepseek-ai/dsh-mcp-client` rows. Static edits
+  keep `toolLoading` and `oauth` for both row types, and the client-row-only
+  `expandTemplates`, `maxInstructionBytes`, `failOnStartupError` and
+  `catalogDescriptionMaxLength` fields for `@deepseek-ai/dsh-mcp-client`.
+- The page renders the 0.4 `waiting-authorization` status and OAuth credential
+  key, and active on-demand rows show their loading mode.
+
+### Changed
+
+- The management route registers without the extra label argument, matching
+  the 0.4 `webServer.register(route)` signature.
+
 ## 1.3.1 — 2026-12-15
 
 ### Fixed

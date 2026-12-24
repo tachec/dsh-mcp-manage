@@ -36,7 +36,7 @@
 
 | 项目 | 要求 |
 | --- | --- |
-| DeepSeek Harness | `>=0.2.2-rc.1 <0.3.0 \|\| ^0.3.0-rc.2` |
+| DeepSeek Harness | `>=0.2.2-rc.1 <0.3.0 \|\| ^0.3.0-rc.2 \|\| ^0.4.0-alpha.1` |
 | 运行界面 | Web 与 Desktop（桌面版） |
 | 必需组件 | profile 中已挂载 `@deepseek-ai/dsh-mcp-manager`（官方 Web/Desktop 组合默认提供） |
 | Node.js | `>=22`（仅随 DSH 运行，无需单独安装） |
@@ -140,14 +140,15 @@ Claude Desktop / Cursor 的格式可以直接粘贴（支持一次添加多个�
 
 - 连接状态（已连接、连接中、重连中、等待凭据、失败、已停用……）；
 - 工具数量与工具名；
-- 传输方式、命令 / URL、环境变量、请求头、超时与重连配置；
+- 传输方式、命令 / URL、环境变量、请求头、超时、重连、工具加载方式（`toolLoading`）与 OAuth 配置（`oauth`，保留并展示凭据记录地址）；
 - 来自基础配置的服务器会标记 **基础配置**，这类服务器可以停用，但不能在页面上删除。
 
 ### 静态接入
 
-指直接写在 profile 或插件补丁里的 `@deepseek-ai/dsh-mcp-client` 行，例如某些插件安装器写入的行。它们由 DSH Loader 在启动 / 重载时挂载，不归 MCP 管理器管，所以：
+指直接写在 profile 或插件补丁里的 `@deepseek-ai/dsh-mcp-client` 或 `@deepseek-ai/dsh-mcp-manager/server` 行，例如某些插件安装器写入的行。它们由 DSH Loader 在启动 / 重载时挂载，所以：
 
 - 本页可以查看状态与工具、启停整行、编辑配置；
+- 编辑时会保留 `toolLoading`、`oauth`，以及 `dsh-mcp-client` 行专有的 `expandTemplates`、`maxInstructionBytes`、`failOnStartupError` 与 `catalogDescriptionMaxLength`；
 - 不能删除；删除需要在对应的 `cordis.patch.yml` 里移除该行，或卸载携带它的插件；
 - 如果你希望它享受完整的增删改与探测，可以在本页用相同命令 / URL 新建一个托管服务器（换个名字），再停用静态行。
 
@@ -199,7 +200,7 @@ Claude Desktop / Cursor 的格式可以直接粘贴（支持一次添加多个�
 - Agent 预设（preset）内部的 MCP 行不在本页范围内，只覆盖当前 profile 的全局平面。
 - 静态行不能在本页删除；它们属于声明它们的补丁。
 - 不支持旧版 `sse` 传输，请使用 Streamable HTTP。
-- 没有 OAuth 登录流程；需要鉴权的服务器请通过请求头 / 环境变量模板提供凭据。
+- 页面会保留并展示已有的 `oauth` 配置，但不提供浏览器 OAuth 授权 / 登出流程；需要在 DSH 的插件账户入口或配置中完成授权。其他需要鉴权的服务器可通过请求头 / 环境变量模板提供凭据。
 - 探测有超时与工具数量上限；超大工具列表会被截断并标注。
 - 左侧栏开关是 Host 级偏好，同时在本浏览器缓存一份；不同 DSH 实例 / profile 之间不共享。
 
