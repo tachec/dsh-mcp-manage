@@ -4,7 +4,7 @@
 
 A single place to manage every MCP server in DeepSeek Harness (dsh): add, edit, delete, inspect, start/stop, probe and restart — without editing YAML by hand.
 
-The plugin registers a management page under **Settings → MCP** and optionally a **MCP** icon in the left sidebar that opens the same page as a full main panel. It drives the stock `@deepseek-ai/dsh-mcp-manager` fleet and also lists statically composed `@deepseek-ai/dsh-mcp-client` and `@deepseek-ai/dsh-mcp-manager/server` rows, so both the managed fleet and static rows are visible in one place.
+The plugin registers a management page under **Settings → MCP Manager** and optionally an **MCP Manager** entry in the left sidebar that opens the same page as a full main panel. It drives the stock `@deepseek-ai/dsh-mcp-manager` fleet and also lists statically composed `@deepseek-ai/dsh-mcp-client` and `@deepseek-ai/dsh-mcp-manager/server` rows, so both the managed fleet and static rows are visible in one place.
 
 ## Features
 
@@ -23,7 +23,7 @@ The plugin registers a management page under **Settings → MCP** and optionally
   - read-only scan of Claude Desktop, Cursor, VS Code, Windsurf, Cline, Roo Code, Trae and Claude Code MCP files;
   - imported servers become managed servers; source files are never modified.
 - **Sidebar shortcut**
-  - a switch shows or hides an MCP entry in the DSH sidebar;
+  - a switch shows or hides an MCP Manager entry in the DSH sidebar;
   - the entry opens the manager as a global main panel;
   - the choice is stored in `$DSH_HOME/dsh-mcp-manage/preferences.json`.
 - **UI**
@@ -64,11 +64,11 @@ From source instead: `dsh plugin --profile web add github:tachec/dsh-mcp-manage`
 
 > The Desktop app owns the `desktop` profile and refuses CLI changes; install it from the sidebar **Plugins** page there.
 
-The bundle appears on the sidebar **Plugins** page as **MCP manager / MCP 管理**.
+The bundle appears on the sidebar **Plugins** page as **MCP Manager / MCP管理器**.
 
 ## Quick start
 
-1. Open **Settings → MCP**, or click **MCP** in the left sidebar.
+1. Open **Settings → MCP Manager**, or click **MCP Manager** in the left sidebar.
 2. Choose **Add server**.
 3. Fill the form or switch to the **JSON** tab and paste a document.
 4. Save. The server mounts immediately and its tools appear as `mcp__<server>__<tool>` — no restart.

@@ -114,6 +114,8 @@ if (!styleTag.textContent.includes('.mcp-manage-page') || styleTag.textContent =
 if (registrations['settings.section']?.options?.id !== 'mcp-manage') throw new Error('settings section not registered')
 if (registrations.main?.options?.key !== 'mcp-manage') throw new Error('main panel not registered')
 if (registrations['sidebar.panellist']?.options?.id !== 'mcp-manage') throw new Error('sidebar entry not registered')
+if (registrations['settings.section']?.options?.label?.() !== 'MCP管理器') throw new Error('settings section label is not MCP管理器')
+if (registrations['sidebar.panellist']?.options?.label?.() !== 'MCP管理器') throw new Error('sidebar label is not MCP管理器')
 // The switch must add and remove the sidebar entry through the module face.
 ui.__parts.setSidebarShortcut(false)
 if (registrations['sidebar.panellist'] !== undefined) throw new Error('sidebar entry was not removed')
@@ -289,7 +291,7 @@ const state = {
 {
   const result = renderTree(parts.HubPage, {})
   assert(result.classes.includes('mcp-manage-page'), 'main panel page renders')
-  assert(result.text.includes('MCP 服务器'), 'page title renders', result.text)
+  assert(result.text.includes('MCP管理器'), 'page title renders', result.text)
 }
 // 3. Managed card variants
 {

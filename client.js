@@ -1,7 +1,7 @@
 /**
  * dsh-mcp-manage — browser half.
  *
- * A Settings section (Settings → MCP) that manages every MCP server the
+ * A Settings section (Settings → MCP Manager) that manages every MCP server the
  * Harness can run:
  *
  *   - managed servers in `@deepseek-ai/dsh-mcp-manager` (add, edit, enable,
@@ -58,8 +58,8 @@ window.__ModuleLoader__.load({
     // =========================================================================
 
     const zh = {
-      nav: 'MCP',
-      title: 'MCP 服务器',
+      nav: 'MCP管理器',
+      title: 'MCP管理器',
       lead: '集中管理这个 Harness 接入的 MCP 服务器。保存后立即生效，无需重启。',
       refresh: '刷新',
       add: '添加服务器',
@@ -153,9 +153,9 @@ window.__ModuleLoader__.load({
       'notice.refreshed': '已刷新',
       'notice.restartRequired': '已保存，重启 DSH 后生效。',
       'notice.secrets': '环境变量与请求头会明文保存在 profile 中；密钥请使用 ${credential:REF} 模板，由凭据服务解析。',
-      'version.label': '界面版本 1.6',
+      'version.label': '界面版本 1.7',
       'shortcut.title': '左侧栏快捷入口',
-      'shortcut.hint': '在 DSH 左侧栏显示 MCP 图标，点击直接打开本页。',
+      'shortcut.hint': '在 DSH 左侧栏显示 MCP管理器 入口，点击直接打开本页。',
       'confirm.deleteTitle': '删除服务器',
       'confirm.deleteBody': '删除 “{name}” 后，它的工具会立即从 Agent 中移除，配置也会从当前 profile 中删除。',
       'confirm.enableTitle': '启用静态 MCP 行',
@@ -251,12 +251,12 @@ window.__ModuleLoader__.load({
       'config.off': '关',
       copy: '复制',
       copied: '已复制',
-      'error.http': 'Host 返回了 {status}，MCP 管理页的后端可能还没有加载。',
+      'error.http': 'Host 返回了 {status}，MCP管理器页的后端可能还没有加载。',
     }
 
     const en = {
-      nav: 'MCP',
-      title: 'MCP servers',
+      nav: 'MCP Manager',
+      title: 'MCP Manager',
       lead: 'Every MCP server this Harness can use, in one place. Changes apply immediately; no restart needed.',
       refresh: 'Refresh',
       add: 'Add server',
@@ -350,9 +350,9 @@ window.__ModuleLoader__.load({
       'notice.refreshed': 'Refreshed',
       'notice.restartRequired': 'Saved; restart DSH to apply.',
       'notice.secrets': 'Environment values and headers are stored in the profile as plain text; keep secrets in ${credential:REF} templates so the credentials service resolves them.',
-      'version.label': 'UI build 1.6',
+      'version.label': 'UI build 1.7',
       'shortcut.title': 'Sidebar shortcut',
-      'shortcut.hint': 'Show an MCP icon in the DSH sidebar that opens this page.',
+      'shortcut.hint': 'Show an MCP Manager entry in the DSH sidebar that opens this page.',
       'confirm.deleteTitle': 'Delete server',
       'confirm.deleteBody': 'Deleting “{name}” removes its tools from the agent immediately and drops the configuration from this profile.',
       'confirm.enableTitle': 'Enable static MCP row',

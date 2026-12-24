@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.1 — 2026-12-24
+
+### Changed
+
+- The plugin page title, Settings section, sidebar entry and main page heading
+  are now **MCP管理器 / MCP Manager** (previously **MCP 管理 / MCP manager** and
+  **MCP 服务器**). The bundled locale metadata, READMEs, shortcut copy and
+  patch comments follow the new name.
+
 ## 1.4.0 — 2026-12-24
 
 ### Added
